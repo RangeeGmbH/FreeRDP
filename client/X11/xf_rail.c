@@ -368,6 +368,11 @@ BOOL xf_rail_adjust_position(xfContext* xfc, xfAppWindow* appWindow)
 		 * Calculate new size/position for the rail window(new values for
 		 * windowOffsetX/windowOffsetY/windowWidth/windowHeight) on the server
 		 */
+
+                /*
+                Rangee Quick&Dirty Patch for Problems with Borders arround some RemoteApps like EXCEL/WORD and Co.
+
+                orig:
 		const INT16 left = clampu(appWindow->resizeMarginLeft);
 		const INT16 right = clampu(appWindow->resizeMarginRight);
 		const INT16 top = clampu(appWindow->resizeMarginTop);
@@ -376,6 +381,13 @@ BOOL xf_rail_adjust_position(xfContext* xfc, xfAppWindow* appWindow)
 		windowMove.top = clamp(appWindow->y - top);
 		windowMove.right = clamp(appWindow->x + appWindow->width + right);
 		windowMove.bottom = clamp(appWindow->y + appWindow->height + bottom);
+		*/
+		
+		windowMove.left = appWindow->x - 8;
+		windowMove.top = appWindow->y - 8;
+		windowMove.right = appWindow->x + appWindow->width + 8;
+		windowMove.bottom = appWindow->y + appWindow->height + 8;
+	
 		const UINT rc = xfc->rail->ClientWindowMove(xfc->rail, &windowMove);
 		return rc == CHANNEL_RC_OK;
 	}
