@@ -174,9 +174,12 @@ static UINT serial_process_irp_create(SERIAL_DEVICE* serial, IRP* irp)
 #endif
 	if (serial->hComm)
 	{
-		WLog_Print(serial->log, WLOG_ERROR, "Device %s already open, cancel request",
+		/* A COM port can only be opened once (like on Windows): report the failure to the
+		 * server instead of raising a channel error, which would terminate the connection. */
+		WLog_Print(serial->log, WLOG_WARN, "Device %s already open, denying request",
 		           serial->device.name);
-		return ERROR_INVALID_DATA;
+		irp->IoStatus = STATUS_ACCESS_DENIED;
+		goto error_handle;
 	}
 
 	serial->hComm = winpr_CreateFile(serial->device.name, DesiredAccess, SharedAccess,
@@ -248,9 +251,12 @@ static UINT serial_process_irp_close(SERIAL_DEVICE* serial, IRP* irp)
 
 	if (!hComm)
 	{
-		WLog_Print(serial->log, WLOG_ERROR, "serial device %s is not open, aborting close",
+		/* Report an invalid handle to the server instead of raising a channel error,
+		 * which would terminate the connection. */
+		WLog_Print(serial->log, WLOG_WARN, "serial device %s is not open, aborting close",
 		           serial->device.name);
-		return ERROR_INVALID_DATA;
+		irp->IoStatus = STATUS_INVALID_HANDLE;
+		goto error_handle;
 	}
 
 	if (!CloseHandle(hComm))
