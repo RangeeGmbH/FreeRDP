@@ -145,8 +145,11 @@ static UINT serial_process_irp_create(SERIAL_DEVICE* serial, IRP* irp)
 	if (!Stream_SafeSeek(irp->input, PathLength)) /* Path (variable) */
 		return ERROR_INVALID_DATA;
 
-	if (PathLength == 0) /* MS-RDPESP 2.2.2.2 */
-		return ERROR_INVALID_DATA;
+	/* MS-RDPESP 2.2.2.2: the server sends an empty path (PathLength == 0) for a serial
+	 * port. A non-empty path is unexpected but harmless, as it is ignored anyway. */
+	if (PathLength != 0)
+		WLog_Print(serial->log, WLOG_WARN, "unexpected PathLength %" PRIu32 ", ignoring path",
+		           PathLength);
 #ifndef _WIN32
 	/* Windows 2012 server sends on a first call :
 	 *     DesiredAccess     = 0x00100080: SYNCHRONIZE | FILE_READ_ATTRIBUTES
